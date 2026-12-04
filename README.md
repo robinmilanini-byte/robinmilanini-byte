@@ -3,7 +3,7 @@
 
 ---
 
-![Jeu de la Vie](https://raw.githubusercontent.com/robinmilanini-byte/robinmilanini-byte/main/animated_game_of_life.svg)
+![Jeu de la Vie](https://raw.githubusercontent.com/robinmilanini-byte/robinmilanini-byte/main/game_of_life.svg)
 
 *Mon en-tête : un Jeu de la Vie de Conway qui démarre du mot "ROBIN" — généré par [mon script Python](generate_game_of_life.py).*
 
