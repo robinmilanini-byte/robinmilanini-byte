@@ -39,8 +39,8 @@
 
 ## 📫 Me contacter
 
-- 💼 LinkedIn : [à compléter]
-- 📧 Email : [à compléter]
+- 💼 [LinkedIn](https://www.linkedin.com/in/robin-milanini-22b701175/)
+- 📧 Email : robin.milanini@gmail.com
 
 ---
 
