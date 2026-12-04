@@ -63,17 +63,17 @@ def step(grid):
 
 def frame_svg(grid, idx, total, dur):
     begin = round(idx * dur / 1000, 3)
-    # SMIL : keyTimes doit couvrir exactement [0, 1].
-    # La frame est visible entre t1 et t2, puis masquee jusqu'a la fin du cycle.
+    # calcMode="discrete" : bascules instantanees, aucune interpolation.
+    # La frame est affichee de t1 a t2, masquee sinon (keyTimes couvre [0,1]).
     t1 = round(idx / total, 4)
     t2 = round((idx + 0.92) / total, 4)
-    t3 = round((idx + 1) / total, 4)
     if idx == total - 1:
-        t2, t3 = 0.9992, 1.0
+        t2 = 0.999
     parts = [
         f'<g opacity="0">',
-        f'<animate attributeName="opacity" dur="{dur / 1000}s" begin="{begin}s" '
-        f'values="0;1;1;0;0" keyTimes="0;{t1};{t2};{t3};1" '
+        f'<animate attributeName="opacity" calcMode="discrete" '
+        f'dur="{dur / 1000}s" begin="{begin}s" '
+        f'values="0;1;0;0" keyTimes="0;{t1};{t2};1" '
         f'repeatCount="indefinite"/>',
     ]
     random.seed(idx)
