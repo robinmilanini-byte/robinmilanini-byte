@@ -1,23 +1,28 @@
 # -*- coding: utf-8 -*-
-"""Genere un SVG anime du Jeu de la Vie (Conway), personnalise pour le
-profil GitHub de Robin : les cellules naissent du mot "ROBIN" puis evoluent,
-dans le style grille de contributions GitHub (vert sur fond sombre).
+"""Genere un SVG anime pour le profil GitHub de Robin.
 
-Usage : python generate_game_of_life.py  ->  animated_game_of_life.svg
+Sequence (boucle de FRAMES generations) :
+  1. carte-titre : le mot WORD en pixel art (TITLE_FRAMES frames),
+  2. des planeurs (gliders de Conway) traversent la grille en continu.
+Les gliders sont paralleles et espaces : ils ne se collisionnent jamais,
+la grille reste donc vivante pendant toute la boucle (un motif "ROBIN" seul
+mourrait en 2-3 generations dans l'automate).
+
+Usage : python generate_game_of_life.py  ->  conway_robin.svg
 """
 import random
 
 # --- Parametres personnalisables ---
-WORD = "ROBIN"          # motif de depart (pixel art 5x7 par lettre)
+WORD = "ROBIN"          # carte-titre (pixel art 5x7 par lettre)
 COLS, ROWS = 44, 18     # taille de la grille
 CELL = 14               # taille d'une cellule en px
 FRAMES = 70             # duree de la boucle (generations)
 FRAME_MS = 140          # duree d'une generation en ms
+TITLE_FRAMES = 12       # duree d'affichage de la carte-titre
 ALIVE = "#39d353"       # vert contribution GitHub
 ALIVE2 = "#26a641"      # deuxieme teinte (variation par cellule)
 BG = "#0d1117"          # fond sombre GitHub
-DEAD = "#161b22"        # cellules mortes (subtiles)
-GLIDERS = 3             # nombre de planeurs ajoutes pour animer la fin
+GLIDERS = 6             # nombre de planeurs (paralleles, espaces de 8 colonnes)
 
 # Police pixel 5x7 (colonnes de bits, ligne par ligne)
 FONT = {
@@ -30,8 +35,22 @@ FONT = {
 
 
 def seed_grid():
+    """Grille de depart : GLIDERS planeurs paralleles, memes orientation et
+    phase, espaces de 8 colonnes (et 7 lignes sur 2 rangs) -> jamais de
+    collision malgre le wrap torique."""
     grid = [[0] * COLS for _ in range(ROWS)]
-    # Motif "ROBIN" centre
+    for i in range(GLIDERS):
+        gx = (2 + i * 8) % COLS
+        gy = 1 + (i % 2) * 7
+        for dx, dy in [(1, 0), (2, 1), (0, 2), (1, 2), (2, 2)]:
+            grid[(gy + dy) % ROWS][(gx + dx) % COLS] = 1
+    return grid
+
+
+def title_cells():
+    """Cellules du mot WORD (pixel art), centrees — dessinees par-dessus
+    l'animation pendant les TITLE_FRAMES premieres frames."""
+    cells = set()
     w = len(WORD) * 6 - 1
     x0 = (COLS - w) // 2
     y0 = (ROWS - 7) // 2
@@ -39,14 +58,8 @@ def seed_grid():
         for y, bits in enumerate(FONT[ch]):
             for x in range(5):
                 if bits & (1 << (4 - x)):
-                    grid[y0 + y][x0 + i * 6 + x] = 1
-    # Planeurs pour relancer l'evolution quand le motif s'est stabilise
-    random.seed(42)
-    for _ in range(GLIDERS):
-        gx, gy = random.randint(2, COLS - 6), random.randint(2, ROWS - 6)
-        for dx, dy in [(1, 0), (2, 1), (0, 2), (1, 2), (2, 2)]:
-            grid[gy + dy][gx + dx] = 1
-    return grid
+                    cells.add((x0 + i * 6 + x, y0 + y))
+    return cells
 
 
 def step(grid):
@@ -61,7 +74,7 @@ def step(grid):
     return nxt
 
 
-def frame_svg(grid, idx, total, dur):
+def frame_svg(grid, idx, total, dur, title):
     # Animation CSS : une seule regle @keyframes partagee, chaque frame n'a
     # qu'un animation-delay. Base opacity 0, visible pendant la 1re fraction
     # du cycle, masquee ensuite. steps(1,end) = bascule instantanee.
@@ -69,7 +82,7 @@ def frame_svg(grid, idx, total, dur):
     parts = [f'<g class="f" style="animation-delay:{delay}s">']
     for y in range(ROWS):
         for x in range(COLS):
-            if grid[y][x]:
+            if grid[y][x] or (title and (x, y) in title):
                 color = ALIVE if (x + y) % 4 else ALIVE2
                 parts.append(
                     f'<rect x="{x * CELL}" y="{y * CELL}" width="{CELL - 2}" '
@@ -93,6 +106,7 @@ def css_block(total, dur):
 
 def main():
     grid = seed_grid()
+    title = title_cells()
     dur = FRAME_MS * FRAMES
     w, h = COLS * CELL, ROWS * CELL
     out = [
@@ -103,14 +117,14 @@ def main():
     ]
     frames = []
     for i in range(FRAMES):
-        frames.append(frame_svg(grid, i, FRAMES, dur))
+        frames.append(frame_svg(grid, i, FRAMES, dur, i < TITLE_FRAMES))
         grid = step(grid)
     out.extend(frames)
     out.append("</svg>")
     svg = "\n".join(out)
-    with open("game_of_life.svg", "w", encoding="utf-8") as f:
+    with open("conway_robin.svg", "w", encoding="utf-8") as f:
         f.write(svg)
-    print(f"OK : {len(svg) // 1024} Ko, {FRAMES} frames")
+    print(f"OK : {len(svg) // 1024} Ko, {FRAMES} frames (titre : {TITLE_FRAMES})")
 
 
 if __name__ == "__main__":
