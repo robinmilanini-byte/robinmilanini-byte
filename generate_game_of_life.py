@@ -62,31 +62,33 @@ def step(grid):
 
 
 def frame_svg(grid, idx, total, dur):
-    begin = round(idx * dur / 1000, 3)
-    # calcMode="discrete" : bascules instantanees, aucune interpolation.
-    # La frame est affichee de t1 a t2, masquee sinon (keyTimes couvre [0,1]).
-    t1 = round(idx / total, 4)
-    t2 = round((idx + 0.92) / total, 4)
-    if idx == total - 1:
-        t2 = 0.999
-    parts = [
-        f'<g opacity="0">',
-        f'<animate attributeName="opacity" calcMode="discrete" '
-        f'dur="{dur / 1000}s" begin="{begin}s" '
-        f'values="0;1;0;0" keyTimes="0;{t1};{t2};1" '
-        f'repeatCount="indefinite"/>',
-    ]
-    random.seed(idx)
+    # Animation CSS : une seule regle @keyframes partagee, chaque frame n'a
+    # qu'un animation-delay. Base opacity 0, visible pendant la 1re fraction
+    # du cycle, masquee ensuite. steps(1,end) = bascule instantanee.
+    delay = round(idx * dur / 1000, 3)
+    parts = [f'<g class="f" style="animation-delay:{delay}s">']
     for y in range(ROWS):
         for x in range(COLS):
             if grid[y][x]:
-                color = ALIVE if random.random() < 0.75 else ALIVE2
+                color = ALIVE if (x + y) % 4 else ALIVE2
                 parts.append(
                     f'<rect x="{x * CELL}" y="{y * CELL}" width="{CELL - 2}" '
                     f'height="{CELL - 2}" rx="3" fill="{color}"/>'
                 )
     parts.append("</g>")
     return "\n".join(parts)
+
+
+def css_block(total, dur):
+    # Fenetre visible : 1/total du cycle, moins une micro-pause anti-chevauchement
+    show_pct = round(100 * (total - 0.4) / (total * total), 4)
+    return (
+        f"<style>"
+        f".f{{opacity:0;animation:gl {dur / 1000}s steps(1,end) infinite}} "
+        f"@keyframes gl{{0%{{opacity:1}}{show_pct}%{{opacity:1}}"
+        f"{round(show_pct + 0.01, 4)}%{{opacity:0}}100%{{opacity:0}}}}"
+        f"</style>"
+    )
 
 
 def main():
@@ -97,6 +99,7 @@ def main():
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
         f'viewBox="0 0 {w} {h}">',
         f'<rect width="{w}" height="{h}" fill="{BG}" rx="8"/>',
+        css_block(FRAMES, dur),
     ]
     frames = []
     for i in range(FRAMES):
@@ -105,7 +108,7 @@ def main():
     out.extend(frames)
     out.append("</svg>")
     svg = "\n".join(out)
-    with open("animated_game_of_life.svg", "w", encoding="utf-8") as f:
+    with open("game_of_life.svg", "w", encoding="utf-8") as f:
         f.write(svg)
     print(f"OK : {len(svg) // 1024} Ko, {FRAMES} frames")
 
