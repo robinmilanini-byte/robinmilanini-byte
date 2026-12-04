@@ -1,4 +1,4 @@
-<h1 align="center">Salut, je suis Robin 👋</h1>
+<h1 align="center">Salut, je m'appelle Robin 👋</h1>
 <p align="center">🎓 Étudiant Epitech | 💻 Développement full-stack & cybersécurité | 🚀 En recherche d'alternance</p>
 
 ---
