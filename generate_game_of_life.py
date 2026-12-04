@@ -117,7 +117,7 @@ def main():
     ]
     frames = []
     for i in range(FRAMES):
-        frames.append(frame_svg(grid, i, FRAMES, dur, i < TITLE_FRAMES))
+        frames.append(frame_svg(grid, i, FRAMES, dur, title if i < TITLE_FRAMES else set()))
         grid = step(grid)
     out.extend(frames)
     out.append("</svg>")

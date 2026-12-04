@@ -3,9 +3,9 @@
 
 ---
 
-![Jeu de la Vie](https://raw.githubusercontent.com/robinmilanini-byte/robinmilanini-byte/main/game_of_life.svg)
+![Jeu de la Vie](https://raw.githubusercontent.com/robinmilanini-byte/robinmilanini-byte/main/conway_robin.svg)
 
-*Mon en-tête : un Jeu de la Vie de Conway qui démarre du mot "ROBIN" — généré par [mon script Python](generate_game_of_life.py).*
+*Mon en-tête : un Jeu de la Vie de Conway — carte-titre "ROBIN", puis planeurs qui traversent la grille en boucle — généré par [mon script Python](generate_game_of_life.py).*
 
 ---
 
