@@ -3,9 +3,9 @@
 
 ---
 
-![Jeu de la Vie](https://raw.githubusercontent.com/robinmilanini-byte/robinmilanini-byte/main/conway_robin.svg?v=2)
+![LEGO Robin](https://raw.githubusercontent.com/robinmilanini-byte/robinmilanini-byte/main/lego_robin.svg)
 
-*Mon en-tête : un Jeu de la Vie de Conway — carte-titre "ROBIN", puis planeurs qui traversent la grille en boucle — généré par [mon script Python](generate_game_of_life.py).*
+*Mon en-tête : mon prénom qui s'assemble brique par brique (façon LEGO), passe en orange, le tout sur fond de cercles orange — généré par [mon script Python](generate_lego_name.py).*
 
 ---
 
