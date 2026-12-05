@@ -16,18 +16,19 @@ WORD = "ROBIN"                 # nom assemble
 CELL = 14                      # taille d'une brique en px
 BRICK_STAGGER = 0.024          # delai entre deux briques (s)
 DROP_S = 0.5                   # duree de la chute d'une brique (s)
+LOOP_T = 8.0                   # duree totale de la boucle (s) : assemblage,
+                               # orange, burst d'anneaux, pause, recommence
 ORANGE = "#ff9800"             # orange final du nom
 ORANGE2 = "#ffb300"            # variation orange
 PALETTE = ["#e53935", "#1e88e5", "#fdd835", "#43a047"]  # brique rouge/bleu/jaune/vert
 BG = "#171008"                 # fond sombre chaud
-CIRCLES = [                    # (cx relatif, cy relatif, rayon, couleur, delai)
-    (0.22, 0.45, 70, "#ff9800", 0.0),
-    (0.55, 0.30, 95, "#ff6d00", 0.7),
-    (0.80, 0.60, 60, "#ffb300", 1.4),
-    (0.40, 0.75, 80, "#f57c00", 2.1),
-    (0.68, 0.85, 55, "#ffab40", 2.8),
+RINGS = [                      # anneaux concentriques : (rayon, couleur, delai)
+    (26, "#ffab40", 0.00),
+    (40, "#ff9800", 0.18),
+    (55, "#ff6d00", 0.36),
+    (72, "#f57c00", 0.54),
 ]
-CIRCLE_S = 3.4                 # duree d'un cycle de cercle (s)
+RING_S = 1.2                   # duree d'expansion d'un anneau (s)
 
 # Police pixel 5x7 (bits par ligne)
 FONT = {
@@ -73,18 +74,34 @@ def main():
     cells, cols, rows = name_cells()
     cw, ch = cols * CELL, rows * CELL
     build_end = len(cells) * BRICK_STAGGER + DROP_S
+    orange_at = build_end + 0.15
+
+    # Toutes les animations durent LOOP_T et bouclent : les keyframes placent
+    # chaque evenement a son instant (en %) dans le cycle, puis le maintiennent.
+    def pct(t):
+        return round(t / LOOP_T * 100, 3)
 
     css = (
         f"<style>"
-        f".b{{opacity:0;animation:drop {DROP_S}s cubic-bezier(.2,.7,.3,1.25) both}} "
+        # chute d'une brique pendant les premiers DROP_S du cycle, puis posee
+        f".b{{opacity:0;animation:drop {LOOP_T}s cubic-bezier(.2,.7,.3,1.25) both}} "
         f"@keyframes drop{{0%{{opacity:0;transform:translateY(-{ch}px)}}"
-        f"55%{{opacity:1}}100%{{opacity:1;transform:translateY(0)}}}} "
-        f".o{{opacity:0;animation:reveal .7s ease forwards}} "
-        f"@keyframes reveal{{to{{opacity:1}}}} "
+        f"{pct(DROP_S * 0.4)}%{{opacity:1}}"
+        f"{pct(DROP_S)}%{{transform:translateY(0)}}"
+        f"100%{{opacity:1;transform:translateY(0)}}}} "
+        # le nom passe en orange a orange_at, y reste jusqu'a la fin du cycle
+        f".o{{opacity:0;animation:reveal {LOOP_T}s ease both}} "
+        f"@keyframes reveal{{0%{{opacity:0}}{pct(orange_at)}%{{opacity:0}}"
+        f"{pct(orange_at + 0.7)}%{{opacity:1}}100%{{opacity:1}}}} "
+        # anneaux : expansion + fondu pendant RING_S, invisibles ensuite
+        # (0% a opacite 0 : avec fill-mode both, l'anneau est invisible
+        # pendant son delai initial)
         f".c{{transform-box:fill-box;transform-origin:center;opacity:0;"
-        f"animation:grow {CIRCLE_S}s ease-out infinite}} "
-        f"@keyframes grow{{0%{{transform:scale(.25);opacity:.5}}"
-        f"70%{{opacity:.12}}100%{{transform:scale(1.55);opacity:0}}}}"
+        f"animation:grow {LOOP_T}s ease-out both}} "
+        f"@keyframes grow{{0%{{transform:scale(.2);opacity:0}}"
+        f"1%{{opacity:.55}}"
+        f"{pct(RING_S)}%{{transform:scale(1.75);opacity:0}}"
+        f"100%{{transform:scale(1.75);opacity:0}}}}"
         f"</style>"
     )
 
@@ -95,13 +112,13 @@ def main():
         css,
     ]
 
-    # Cercles orange en fond (demarrent apres l'assemblage)
-    for fx, fy, r, color, extra in CIRCLES:
-        cx, cy = fx * cw, fy * ch
-        delay = round(build_end + 0.3 + extra, 2)
+    # Anneaux concentriques centres (burst facon recompense)
+    for r, color, extra in RINGS:
+        delay = round(orange_at + extra, 2)
         out.append(
             f'<circle class="c" style="animation-delay:{delay}s" '
-            f'cx="{cx}" cy="{cy}" r="{r}" fill="{color}"/>'
+            f'cx="{cw / 2}" cy="{ch / 2}" r="{r}" fill="none" '
+            f'stroke="{color}" stroke-width="3"/>'
         )
 
     # Phase 1 : briques colorees qui tombent
@@ -110,17 +127,16 @@ def main():
                          round(i * BRICK_STAGGER, 3)))
 
     # Phase 2 : le nom complet passe en orange (copie par-dessus, reveal)
-    orange_delay = round(build_end + 0.1, 2)
     for i, (x, y) in enumerate(cells):
         color = ORANGE if (x + y) % 4 else ORANGE2
-        out.append(brick(x, y, color, "o", orange_delay))
+        out.append(brick(x, y, color, "o", round(orange_at, 2)))
 
     out.append("</svg>")
     svg = "\n".join(out)
     with open("lego_robin.svg", "w", encoding="utf-8") as f:
         f.write(svg)
-    print(f"OK : {len(svg) // 1024} Ko, {len(cells)} briques, "
-          f"assemblage {build_end:.2f}s, orange a {build_end + 0.1:.2f}s")
+    print(f"OK : {len(svg) // 1024} Ko, {len(cells)} briques, boucle {LOOP_T}s "
+          f"(orange a {orange_at:.2f}s)")
 
 
 if __name__ == "__main__":
