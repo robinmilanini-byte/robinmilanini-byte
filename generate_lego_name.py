@@ -87,12 +87,16 @@ def main():
 
     # Une keyframe PAR brique : la chute est placee dans le cycle global,
     # donc toutes les briques se referment exactement a la meme seconde.
+    # La chute elle-meme dure toujours DROP_S (attente au-dessus du cadre
+    # pendant le delai, puis chute rapide) — identique a l'ancienne version.
     kf = []
     anims = []
     for i, (x, y) in enumerate(cells):
         d = i * BRICK_STAGGER
+        hold = "" if d == 0 else f"{pct(d)}%{{opacity:0;transform:translateY(-{ch}px)}}"
         kf.append(
             f"@keyframes b{i}{{0%{{opacity:0;transform:translateY(-{ch}px)}}"
+            f"{hold}"
             f"{pct(d + 0.2)}%{{opacity:1}}"
             f"{pct(d + DROP_S)}%{{transform:translateY(0)}}"
             f"100%{{opacity:1;transform:translateY(0)}}}}"
