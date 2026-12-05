@@ -78,7 +78,9 @@ def frame_svg(grid, idx, total, dur, title):
     # Animation CSS : une seule regle @keyframes partagee, chaque frame n'a
     # qu'un animation-delay. Base opacity 0, visible pendant la 1re fraction
     # du cycle, masquee ensuite. steps(1,end) = bascule instantanee.
-    delay = round(idx * dur / 1000, 3)
+    # NB : le delai est exprime en TEMPS REEL (FRAME_MS par frame), la duree
+    # de l'animation (dur) etant le temps total de la boucle.
+    delay = round(idx * FRAME_MS / 1000, 3)
     parts = [f'<g class="f" style="animation-delay:{delay}s">']
     for y in range(ROWS):
         for x in range(COLS):
