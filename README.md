@@ -3,7 +3,7 @@
 
 ---
 
-![Pixel Robin](https://raw.githubusercontent.com/robinmilanini-byte/robinmilanini-byte/main/pixel_robin.svg?v=11)
+![Pixel Robin](https://raw.githubusercontent.com/robinmilanini-byte/robinmilanini-byte/main/pixel_robin.svg?v=12)
 
 *Mon en-tête : mon prénom qui s'assemble cellule par cellule façon pixel art / Game of Life, passe en orange, avec burst d'anneaux pixelisés — généré par [mon script Python](generate_pixel_name.py).*
 
