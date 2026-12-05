@@ -137,7 +137,7 @@ def main():
         out.append(
             f'<circle class="c" style="animation-delay:{delay}s" '
             f'cx="{cw / 2}" cy="{ch / 2}" r="{r}" fill="none" '
-            f'stroke="{color}" stroke-width="{6 + 2 * i}"/>'
+            f'stroke="{color}" stroke-width="{18 + 6 * i}"/>'
         )
 
     # Groupe englobe : fondu de sortie commun a toutes les briques
