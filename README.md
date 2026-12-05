@@ -3,9 +3,9 @@
 
 ---
 
-![LEGO Robin](https://raw.githubusercontent.com/robinmilanini-byte/robinmilanini-byte/main/lego_robin.svg?v=10)
+![Pixel Robin](https://raw.githubusercontent.com/robinmilanini-byte/robinmilanini-byte/main/pixel_robin.svg?v=11)
 
-*Mon en-tête : mon prénom qui s'assemble brique par brique (façon LEGO), passe en orange, le tout sur fond de cercles orange — généré par [mon script Python](generate_lego_name.py).*
+*Mon en-tête : mon prénom qui s'assemble cellule par cellule façon pixel art / Game of Life, passe en orange, avec burst d'anneaux pixelisés — généré par [mon script Python](generate_pixel_name.py).*
 
 ---
 
