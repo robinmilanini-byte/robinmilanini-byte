@@ -3,7 +3,7 @@
 
 ---
 
-![LEGO Robin](https://raw.githubusercontent.com/robinmilanini-byte/robinmilanini-byte/main/lego_robin.svg?v=9)
+![LEGO Robin](https://raw.githubusercontent.com/robinmilanini-byte/robinmilanini-byte/main/lego_robin.svg?v=10)
 
 *Mon en-tête : mon prénom qui s'assemble brique par brique (façon LEGO), passe en orange, le tout sur fond de cercles orange — généré par [mon script Python](generate_lego_name.py).*
 

@@ -9,6 +9,7 @@ Sequence :
 
 Usage : python generate_lego_name.py  ->  lego_robin.svg
 """
+import random
 from xml.sax.saxutils import quoteattr
 
 # --- Parametres personnalisables ---
@@ -30,6 +31,9 @@ RINGS = [                      # anneaux concentriques : (rayon, couleur, delai)
     (160, "#f57c00", 0.45),
 ]
 RING_S = 1.4                   # duree d'expansion d'un anneau (s)
+GOL_START = 3.0                # la simulation GoL remplace l'overlay orange (s)
+GOL_FRAME_MS = 140             # duree d'une generation GoL (ms)
+SOUP_DENSITY = 0.16            # densite de la soupe cellulaire initiale
 
 # Police pixel 5x7 (bits par ligne)
 FONT = {
@@ -71,6 +75,53 @@ def brick(x, y, color, anim):
     )
 
 
+def gol_init(name, cols, rows):
+    """Grille GoL de depart : soupe aleatoire + cellules du nom."""
+    random.seed(7)
+    grid = [[0] * cols for _ in range(rows)]
+    for y in range(rows):
+        for x in range(cols):
+            if random.random() < SOUP_DENSITY:
+                grid[y][x] = 1
+    for (x, y) in name:
+        grid[y][x] = 1
+    return grid
+
+
+def gol_step(grid, name, cols, rows):
+    """Une generation de Conway (tore), puis le nom se reforme : ses cellules
+    sont re-injectees a chaque generation, il ne meurt jamais."""
+    nxt = [[0] * cols for _ in range(rows)]
+    for y in range(rows):
+        for x in range(cols):
+            n = sum(
+                grid[(y + dy) % rows][(x + dx) % cols]
+                for dy in (-1, 0, 1) for dx in (-1, 0, 1) if (dx, dy) != (0, 0)
+            )
+            nxt[y][x] = 1 if (grid[y][x] and n in (2, 3)) or (not grid[y][x] and n == 3) else 0
+    for (x, y) in name:
+        nxt[y][x] = 1
+    return nxt
+
+
+def gol_frame_svg(grid, name):
+    """Une generation dessinee : cellules du nom en orange vif, le reste en
+    orange plus doux."""
+    parts = []
+    for y in range(len(grid)):
+        for x in range(len(grid[0])):
+            if grid[y][x]:
+                in_name = (x, y) in name
+                color = ORANGE if in_name else ORANGE2
+                op = "1" if in_name else "0.85"
+                px, py = x * CELL, y * CELL
+                parts.append(
+                    f'<rect x="{px}" y="{py}" width="{CELL - 2}" '
+                    f'height="{CELL - 2}" rx="3" fill="{color}" opacity="{op}"/>'
+                )
+    return "\n".join(parts)
+
+
 def main():
     cells, cols, rows = name_cells()
     cw, ch = cols * CELL, rows * CELL
@@ -109,10 +160,19 @@ def main():
         f".fade{{animation:fade {LOOP_T}s linear infinite}} "
         f"@keyframes fade{{0%,{pct(LOOP_T - 1.0)}%{{opacity:1}}"
         f"100%{{opacity:0}}}} "
-        # orange : bascule rapide quand les anneaux emergent, tient jusqu'a la fin
+        # orange : bascule rapide quand les anneaux emergent ; l'overlay se
+        # cache a GOL_START, ou les frames GoL prennent le relais
         f".o{{opacity:0;animation:reveal {LOOP_T}s linear infinite both}} "
         f"@keyframes reveal{{0%{{opacity:0}}{pct(orange_at)}%{{opacity:0}}"
-        f"{pct(orange_at + 0.12)}%{{opacity:1}}100%{{opacity:1}}}} "
+        f"{pct(orange_at + 0.12)}%{{opacity:1}}"
+        f"{pct(GOL_START)}%{{opacity:1}}"
+        f"{pct(GOL_START + 0.02)}%{{opacity:0}}100%{{opacity:0}}}} "
+        # frames GoL : chaque generation visible GOL_FRAME_MS (bascul discrete)
+        f".g{{opacity:0;animation:gl {LOOP_T}s steps(1,end) infinite both}} "
+        f"@keyframes gl{{0%{{opacity:0}}"
+        f"0.02%{{opacity:1}}"
+        f"{pct(GOL_FRAME_MS / 1000)}%{{opacity:0}}"
+        f"100%{{opacity:0}}}} "
         # anneaux : expansion + fondu pendant RING_S, invisibles ensuite
         f".c{{transform-box:fill-box;transform-origin:center;opacity:0;"
         f"animation:grow {LOOP_T}s ease-out infinite both}} "
@@ -152,13 +212,25 @@ def main():
         color = ORANGE if (x + y) % 4 else ORANGE2
         out.append(brick(x, y, color, f"animation:reveal {LOOP_T}s linear infinite both"))
 
+    # Phase 3 : effet Game of Life — le nom orange devient une simulation
+    # vivante (soupe cellulaire autour, nom reforme a chaque generation)
+    name_set = set(cells)
+    grid = gol_init(name_set, cols, rows)
+    n_frames = int((LOOP_T - 1.0 - GOL_START) / (GOL_FRAME_MS / 1000))
+    for i in range(n_frames):
+        out.append(f'<g class="g" style="animation-delay:'
+                   f'{round(GOL_START + i * GOL_FRAME_MS / 1000, 3)}s">')
+        out.append(gol_frame_svg(grid, name_set))
+        out.append("</g>")
+        grid = gol_step(grid, name_set, cols, rows)
+
     out.append("</g>")
     out.append("</svg>")
     svg = "\n".join(out)
     with open("lego_robin.svg", "w", encoding="utf-8") as f:
         f.write(svg)
     print(f"OK : {len(svg) // 1024} Ko, {len(cells)} briques, boucle {LOOP_T}s "
-          f"(orange a {orange_at:.2f}s)")
+          f"(orange a {orange_at:.2f}s, GoL : {n_frames} generations)")
 
 
 if __name__ == "__main__":
