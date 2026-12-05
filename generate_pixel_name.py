@@ -31,7 +31,7 @@ RINGS = [                      # anneaux pixelises : (couleur, delai)
     ("#ff6d00", 0.30),
     ("#f57c00", 0.45),
 ]
-RING_S = 1.4                   # duree d'expansion d'un anneau (s)
+RING_S = 0.9                   # duree d'expansion d'un anneau (s)
 RING_STEPS = 10                # nombre de pas discrets d'expansion
 RING_THICK = 1.2               # epaisseur en cellules (rayon +/- RING_THICK)
 
