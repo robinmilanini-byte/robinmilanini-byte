@@ -16,19 +16,20 @@ WORD = "ROBIN"                 # nom assemble
 CELL = 14                      # taille d'une brique en px
 BRICK_STAGGER = 0.024          # delai entre deux briques (s)
 DROP_S = 0.5                   # duree de la chute d'une brique (s)
-LOOP_T = 8.0                   # duree totale de la boucle (s) : assemblage,
-                               # orange, burst d'anneaux, pause, recommence
+LOOP_T = 9.0                   # duree totale de la boucle (s) : assemblage,
+                               # orange + burst d'anneaux, pause, fondu, recommence
 ORANGE = "#ff9800"             # orange final du nom
 ORANGE2 = "#ffb300"            # variation orange
 PALETTE = ["#e53935", "#1e88e5", "#fdd835", "#43a047"]  # brique rouge/bleu/jaune/vert
 BG = "#171008"                 # fond sombre chaud
 RINGS = [                      # anneaux concentriques : (rayon, couleur, delai)
-    (26, "#ffab40", 0.00),
-    (40, "#ff9800", 0.18),
-    (55, "#ff6d00", 0.36),
-    (72, "#f57c00", 0.54),
+                               # rayon x 1.75 doit couvrir le coin le plus lointain
+    (70, "#ffab40", 0.00),
+    (100, "#ff9800", 0.15),
+    (130, "#ff6d00", 0.30),
+    (160, "#f57c00", 0.45),
 ]
-RING_S = 1.2                   # duree d'expansion d'un anneau (s)
+RING_S = 1.4                   # duree d'expansion d'un anneau (s)
 
 # Police pixel 5x7 (bits par ligne)
 FONT = {
@@ -74,7 +75,7 @@ def main():
     cells, cols, rows = name_cells()
     cw, ch = cols * CELL, rows * CELL
     build_end = len(cells) * BRICK_STAGGER + DROP_S
-    orange_at = build_end + 0.15
+    orange_at = build_end   # l'orange et les anneaux partent ensemble
 
     # Toutes les animations durent LOOP_T et bouclent : les keyframes placent
     # chaque evenement a son instant (en %) dans le cycle, puis le maintiennent.
@@ -83,16 +84,20 @@ def main():
 
     css = (
         f"<style>"
-        # chute d'une brique pendant les premiers DROP_S du cycle, puis posee
+        # chute d'une brique pendant les premiers DROP_S du cycle, posee,
+        # puis fondu de sortie synchronise avec le nom orange en fin de cycle
         f".b{{opacity:0;animation:drop {LOOP_T}s cubic-bezier(.2,.7,.3,1.25) both}} "
         f"@keyframes drop{{0%{{opacity:0;transform:translateY(-{ch}px)}}"
         f"{pct(DROP_S * 0.4)}%{{opacity:1}}"
         f"{pct(DROP_S)}%{{transform:translateY(0)}}"
-        f"100%{{opacity:1;transform:translateY(0)}}}} "
-        # le nom passe en orange a orange_at, y reste jusqu'a la fin du cycle
+        f"{pct(LOOP_T - 1.0)}%{{opacity:1}}"
+        f"100%{{opacity:0;transform:translateY(0)}}}} "
+        # orange au moment du burst, fondu de sortie a la fin du cycle pour
+        # rendre le redemarrage visible
         f".o{{opacity:0;animation:reveal {LOOP_T}s ease both}} "
         f"@keyframes reveal{{0%{{opacity:0}}{pct(orange_at)}%{{opacity:0}}"
-        f"{pct(orange_at + 0.7)}%{{opacity:1}}100%{{opacity:1}}}} "
+        f"{pct(orange_at + 0.5)}%{{opacity:1}}"
+        f"{pct(LOOP_T - 1.0)}%{{opacity:1}}100%{{opacity:0}}}} "
         # anneaux : expansion + fondu pendant RING_S, invisibles ensuite
         # (0% a opacite 0 : avec fill-mode both, l'anneau est invisible
         # pendant son delai initial)
