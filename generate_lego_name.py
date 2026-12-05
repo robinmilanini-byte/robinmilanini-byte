@@ -58,11 +58,11 @@ def name_cells():
     return cells, cols, rows
 
 
-def brick(x, y, color, cls, delay):
+def brick(x, y, color, anim):
     """Une brique LEGO : carre + tenon (ellipse) sur le dessus."""
     px, py = x * CELL, y * CELL
     return (
-        f'<g class="{cls}" style="animation-delay:{delay}s">'
+        f'<g style="{anim}">'
         f'<rect x="{px}" y="{py}" width="{CELL - 2}" height="{CELL - 2}" '
         f'rx="2" fill="{color}"/>'
         f'<ellipse cx="{px + (CELL - 2) / 2}" cy="{py + 3}" rx="3.6" ry="1.7" '
@@ -75,37 +75,48 @@ def main():
     cells, cols, rows = name_cells()
     cw, ch = cols * CELL, rows * CELL
     build_end = len(cells) * BRICK_STAGGER + DROP_S
-    orange_at = build_end   # l'orange et les anneaux partent ensemble
+    # les anneaux partent a la fin de l'assemblage ; l'orange bascule quand
+    # ils emergent visuellement de derriere le texte (+ ORANGE_DELAY)
+    rings_at = build_end
+    orange_at = build_end + 0.3
 
     # Toutes les animations durent LOOP_T et bouclent : les keyframes placent
     # chaque evenement a son instant (en %) dans le cycle, puis le maintiennent.
     def pct(t):
         return round(t / LOOP_T * 100, 3)
 
+    # Une keyframe PAR brique : la chute est placee dans le cycle global,
+    # donc toutes les briques se referment exactement a la meme seconde.
+    kf = []
+    anims = []
+    for i, (x, y) in enumerate(cells):
+        d = i * BRICK_STAGGER
+        kf.append(
+            f"@keyframes b{i}{{0%{{opacity:0;transform:translateY(-{ch}px)}}"
+            f"{pct(d + 0.2)}%{{opacity:1}}"
+            f"{pct(d + DROP_S)}%{{transform:translateY(0)}}"
+            f"100%{{opacity:1;transform:translateY(0)}}}}"
+        )
+        anims.append(f"animation:b{i} {LOOP_T}s cubic-bezier(.2,.7,.3,1.25) infinite both")
+
     css = (
         f"<style>"
-        # chute d'une brique pendant les premiers DROP_S du cycle, posee,
-        # puis fondu de sortie synchronise avec le nom orange en fin de cycle
-        f".b{{opacity:0;animation:drop {LOOP_T}s cubic-bezier(.2,.7,.3,1.25) infinite both}} "
-        f"@keyframes drop{{0%{{opacity:0;transform:translateY(-{ch}px)}}"
-        f"{pct(DROP_S * 0.4)}%{{opacity:1}}"
-        f"{pct(DROP_S)}%{{transform:translateY(0)}}"
-        f"{pct(LOOP_T - 1.0)}%{{opacity:1}}"
-        f"100%{{opacity:0;transform:translateY(0)}}}} "
-        # orange qui bascule vite (0.12s) pile au moment du burst d'anneaux
+        # fondu de sortie global (briques + orange) en fin de cycle
+        f".fade{{animation:fade {LOOP_T}s linear infinite}} "
+        f"@keyframes fade{{0%,{pct(LOOP_T - 1.0)}%{{opacity:1}}"
+        f"100%{{opacity:0}}}} "
+        # orange : bascule rapide quand les anneaux emergent, tient jusqu'a la fin
         f".o{{opacity:0;animation:reveal {LOOP_T}s linear infinite both}} "
         f"@keyframes reveal{{0%{{opacity:0}}{pct(orange_at)}%{{opacity:0}}"
-        f"{pct(orange_at + 0.12)}%{{opacity:1}}"
-        f"{pct(LOOP_T - 1.0)}%{{opacity:1}}100%{{opacity:0}}}} "
+        f"{pct(orange_at + 0.12)}%{{opacity:1}}100%{{opacity:1}}}} "
         # anneaux : expansion + fondu pendant RING_S, invisibles ensuite
-        # (0% a opacite 0 : avec fill-mode both, l'anneau est invisible
-        # pendant son delai initial)
         f".c{{transform-box:fill-box;transform-origin:center;opacity:0;"
         f"animation:grow {LOOP_T}s ease-out infinite both}} "
         f"@keyframes grow{{0%{{transform:scale(.2);opacity:0}}"
         f"1%{{opacity:.55}}"
         f"{pct(RING_S)}%{{transform:scale(1.75);opacity:0}}"
         f"100%{{transform:scale(1.75);opacity:0}}}}"
+        + " ".join(kf) +
         f"</style>"
     )
 
@@ -118,23 +129,26 @@ def main():
 
     # Anneaux concentriques centres (burst facon recompense), epais
     for i, (r, color, extra) in enumerate(RINGS):
-        delay = round(orange_at + extra, 2)
+        delay = round(rings_at + extra, 2)
         out.append(
             f'<circle class="c" style="animation-delay:{delay}s" '
             f'cx="{cw / 2}" cy="{ch / 2}" r="{r}" fill="none" '
             f'stroke="{color}" stroke-width="{6 + 2 * i}"/>'
         )
 
+    # Groupe englobe : fondu de sortie commun a toutes les briques
+    out.append('<g class="fade">')
+
     # Phase 1 : briques colorees qui tombent
     for i, (x, y) in enumerate(cells):
-        out.append(brick(x, y, PALETTE[i % len(PALETTE)], "b",
-                         round(i * BRICK_STAGGER, 3)))
+        out.append(brick(x, y, PALETTE[i % len(PALETTE)], anims[i]))
 
     # Phase 2 : le nom complet passe en orange (copie par-dessus, reveal)
     for i, (x, y) in enumerate(cells):
         color = ORANGE if (x + y) % 4 else ORANGE2
-        out.append(brick(x, y, color, "o", round(orange_at, 2)))
+        out.append(brick(x, y, color, f"animation:reveal {LOOP_T}s linear infinite both"))
 
+    out.append("</g>")
     out.append("</svg>")
     svg = "\n".join(out)
     with open("lego_robin.svg", "w", encoding="utf-8") as f:
