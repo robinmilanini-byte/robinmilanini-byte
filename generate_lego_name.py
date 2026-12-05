@@ -86,23 +86,22 @@ def main():
         f"<style>"
         # chute d'une brique pendant les premiers DROP_S du cycle, posee,
         # puis fondu de sortie synchronise avec le nom orange en fin de cycle
-        f".b{{opacity:0;animation:drop {LOOP_T}s cubic-bezier(.2,.7,.3,1.25) both}} "
+        f".b{{opacity:0;animation:drop {LOOP_T}s cubic-bezier(.2,.7,.3,1.25) infinite both}} "
         f"@keyframes drop{{0%{{opacity:0;transform:translateY(-{ch}px)}}"
         f"{pct(DROP_S * 0.4)}%{{opacity:1}}"
         f"{pct(DROP_S)}%{{transform:translateY(0)}}"
         f"{pct(LOOP_T - 1.0)}%{{opacity:1}}"
         f"100%{{opacity:0;transform:translateY(0)}}}} "
-        # orange au moment du burst, fondu de sortie a la fin du cycle pour
-        # rendre le redemarrage visible
-        f".o{{opacity:0;animation:reveal {LOOP_T}s ease both}} "
+        # orange qui bascule vite (0.12s) pile au moment du burst d'anneaux
+        f".o{{opacity:0;animation:reveal {LOOP_T}s linear infinite both}} "
         f"@keyframes reveal{{0%{{opacity:0}}{pct(orange_at)}%{{opacity:0}}"
-        f"{pct(orange_at + 0.5)}%{{opacity:1}}"
+        f"{pct(orange_at + 0.12)}%{{opacity:1}}"
         f"{pct(LOOP_T - 1.0)}%{{opacity:1}}100%{{opacity:0}}}} "
         # anneaux : expansion + fondu pendant RING_S, invisibles ensuite
         # (0% a opacite 0 : avec fill-mode both, l'anneau est invisible
         # pendant son delai initial)
         f".c{{transform-box:fill-box;transform-origin:center;opacity:0;"
-        f"animation:grow {LOOP_T}s ease-out both}} "
+        f"animation:grow {LOOP_T}s ease-out infinite both}} "
         f"@keyframes grow{{0%{{transform:scale(.2);opacity:0}}"
         f"1%{{opacity:.55}}"
         f"{pct(RING_S)}%{{transform:scale(1.75);opacity:0}}"
@@ -117,13 +116,13 @@ def main():
         css,
     ]
 
-    # Anneaux concentriques centres (burst facon recompense)
-    for r, color, extra in RINGS:
+    # Anneaux concentriques centres (burst facon recompense), epais
+    for i, (r, color, extra) in enumerate(RINGS):
         delay = round(orange_at + extra, 2)
         out.append(
             f'<circle class="c" style="animation-delay:{delay}s" '
             f'cx="{cw / 2}" cy="{ch / 2}" r="{r}" fill="none" '
-            f'stroke="{color}" stroke-width="3"/>'
+            f'stroke="{color}" stroke-width="{6 + 2 * i}"/>'
         )
 
     # Phase 1 : briques colorees qui tombent
